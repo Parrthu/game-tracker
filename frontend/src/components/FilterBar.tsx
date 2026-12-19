@@ -1,32 +1,6 @@
-import { Search, Filter, Gamepad2, Monitor, Smartphone } from 'lucide-react';
-import { 
-  GameStatus, 
-  Platform, 
-  GameStatusLabels, 
-  PlatformLabels,
-  UserGameFilter 
-} from '@/types';
+import { Search, Filter, Gamepad2 } from 'lucide-react';
+import { GameStatus, Platform, GameStatusLabels, PlatformLabels } from '@/types';
 import { useGameStore } from '@/stores/gameStore';
-
-const statusOptions: { value: GameStatus | ''; label: string }[] = [
-  { value: '', label: '全部状态' },
-  { value: 'playing', label: '正在玩' },
-  { value: 'completed', label: '已完成' },
-  { value: 'backlog', label: '积压' },
-  { value: 'wishlist', label: '想玩' },
-  { value: 'dropped', label: '弃坑' },
-  { value: 'not_started', label: '未开始' },
-];
-
-const platformOptions: { value: Platform | ''; label: string; icon: typeof Gamepad2 }[] = [
-  { value: '', label: '全部平台', icon: Gamepad2 },
-  { value: 'steam', label: 'Steam', icon: Gamepad2 },
-  { value: 'ps5', label: 'PS5', icon: Gamepad2 },
-  { value: 'switch', label: 'Switch', icon: Gamepad2 },
-  { value: 'xbox_series', label: 'Xbox', icon: Gamepad2 },
-  { value: 'pc', label: 'PC', icon: Monitor },
-  { value: 'mobile', label: 'Mobile', icon: Smartphone },
-];
 
 export function FilterBar() {
   const { filter, setFilter } = useGameStore();
@@ -51,7 +25,8 @@ export function FilterBar() {
         <input
           type="text"
           placeholder="搜索游戏..."
-          defaultValue={filter.search || ''}
+          aria-label="搜索游戏库"
+          value={filter.search || ''}
           onChange={(e) => handleSearchChange(e.target.value)}
           className="input-field pl-10"
         />
@@ -63,13 +38,15 @@ export function FilterBar() {
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-text-secondary" />
           <select
+            aria-label="筛选状态"
             value={filter.status || ''}
             onChange={(e) => handleStatusChange(e.target.value)}
             className="bg-surface-light border border-border rounded-lg px-3 py-2 text-sm text-text-primary focus:border-primary outline-none"
           >
-            {statusOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
+            <option value="">全部状态</option>
+            {Object.entries(GameStatusLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
               </option>
             ))}
           </select>
@@ -79,13 +56,15 @@ export function FilterBar() {
         <div className="flex items-center gap-2">
           <Gamepad2 className="w-4 h-4 text-text-secondary" />
           <select
+            aria-label="筛选平台"
             value={filter.platform || ''}
             onChange={(e) => handlePlatformChange(e.target.value)}
             className="bg-surface-light border border-border rounded-lg px-3 py-2 text-sm text-text-primary focus:border-primary outline-none"
           >
-            {platformOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
+            <option value="">全部平台</option>
+            {Object.entries(PlatformLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
               </option>
             ))}
           </select>

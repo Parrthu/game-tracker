@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Gamepad2, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { Gamepad2, Eye, EyeOff } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuthStore } from '@/stores/authStore';
 import toast from 'react-hot-toast';
@@ -25,19 +25,6 @@ export function Login() {
       navigate('/');
     } catch (error) {
       // Error is handled in store
-    } finally {
-      setIsLoading(false);
-    }
-  };
-  
-  const handleDemoLogin = async () => {
-    setIsLoading(true);
-    try {
-      await login({ username: 'demo', password: 'demo123' });
-      toast.success('Demo账号登录成功');
-      navigate('/');
-    } catch (error) {
-      toast.error('Demo登录失败');
     } finally {
       setIsLoading(false);
     }
@@ -109,21 +96,6 @@ export function Login() {
               {isLoading ? '登录中...' : '登录'}
             </button>
           </form>
-          
-          {/* Demo Login */}
-          <div className="mt-6 pt-6 border-t border-border">
-            <button
-              onClick={handleDemoLogin}
-              disabled={isLoading}
-              className="w-full py-3 px-4 bg-gradient-to-r from-game-backlog/20 to-game-wishlist/20 hover:from-game-backlog/30 hover:to-game-wishlist/30 border border-game-backlog/30 text-game-backlog rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
-            >
-              <Sparkles className="w-5 h-5" />
-              使用 Demo 账号体验
-            </button>
-            <p className="text-center text-xs text-text-muted mt-2">
-              账号: demo / 密码: demo123
-            </p>
-          </div>
           
           {/* Register Link */}
           <p className="text-center text-text-secondary mt-6">

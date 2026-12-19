@@ -4,7 +4,6 @@ from contextlib import asynccontextmanager
 from app.core.config import get_settings
 from app.core.database import init_db
 from app.routers import auth, games
-from app.services.demo_data import create_demo_data
 
 settings = get_settings()
 
@@ -14,9 +13,11 @@ async def lifespan(app: FastAPI):
     """应用生命周期管理"""
     # 启动时执行
     await init_db()
-    # 创建Demo账号
-    await create_demo_data()
-    print("✅ Database initialized and demo data created")
+    if settings.SEED_DEMO_DATA:
+        from app.services.demo_data import create_demo_data
+
+        await create_demo_data()
+    print("Database initialized")
     yield
     # 关闭时执行
     print("👋 Application shutting down")

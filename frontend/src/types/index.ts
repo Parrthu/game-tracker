@@ -59,7 +59,7 @@ export interface UserGame {
   playtime_forever: number;
   achievements_earned: number;
   achievements_total: number;
-  user_rating?: number;
+  user_rating?: number | null;
   review?: string;
   started_at?: string;
   completed_at?: string;
@@ -102,6 +102,8 @@ export interface UserGameFilter {
   platform?: Platform;
   search?: string;
 }
+
+export type UserGameEdit = Partial<Pick<UserGame, 'status' | 'platform' | 'user_rating'>>;
 
 export const GameStatusLabels: Record<GameStatus, string> = {
   not_started: '未开始',

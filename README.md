@@ -6,12 +6,12 @@
 
 ### 核心功能
 - ✅ **账号系统** - JWT认证，支持注册/登录
-- ✅ **Steam同步** - 自动同步Steam游戏库、游戏时间和成就
+- ✅ **Steam 同步** - 手动请求同步 Steam 游戏库及游玩时长
 - ✅ **多平台支持** - Steam、PlayStation、Xbox、Switch、PC、Mobile
 - ✅ **游戏状态** - 标记游戏状态：正在玩、已完成、弃坑、想玩、积压、未开始
 - ✅ **大海报陈列** - 现代化游戏海报展示界面
-- ✅ **统计分析** - 游戏时长、成就进度、完成率统计
-- ✅ **Demo账号** - 预置测试账号，开箱即用
+- ✅ **游戏库统计** - 汇总游戏数量、游玩时长和已有的成就计数
+- ✅ **手动记录** - 填写任意游戏的名称、状态和平台
 
 ### 技术特点
 - 🎨 **现代化UI** - Dark Mode设计，流畅动画效果
@@ -23,56 +23,48 @@
 
 ## 快速开始
 
-### Demo账号
-直接体验完整功能：
-- **用户名**: `demo`
-- **密码**: `demo123`
+### 本地启动（macOS / Linux）
 
-Demo账号包含12款示例游戏，涵盖各种状态和平台。
+使用 Python 3.11 和 Node.js 20 或更新版本。从项目根目录打开两个终端。
 
-### 本地开发
+后端在本地地址启动。默认 SQLite 数据库为 `backend/gametracker.db`，首次启动时游戏目录为空。
 
-#### 1. 克隆项目
-```bash
-cd game-tracker
-```
-
-#### 2. 启动后端
-```bash
+```sh
 cd backend
-
-# 创建虚拟环境
-python -m venv venv
-
-# Windows
-venv\Scripts\activate
-# Linux/Mac
-source venv/bin/activate
-
-# 安装依赖
-pip install -r requirements.txt
-
-# 复制环境变量
-cp .env.example .env
-
-# 启动服务
-python run.py
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install --only-binary=:all: -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-后端服务将在 `http://localhost:8000` 运行。
+前端通过 Vite 把 `/api` 请求转给本地后端。
 
-#### 3. 启动前端
-```bash
+```sh
 cd frontend
-
-# 安装依赖
-npm install
-
-# 启动开发服务器
-npm run dev
+npm install --ignore-scripts --no-audit --no-fund --no-package-lock
+npm run dev -- --host 127.0.0.1
 ```
 
-前端服务将在 `http://localhost:5173` 运行。
+打开 `http://127.0.0.1:5173`。已有账号登录后，可使用「手动添加」填写名称、状态和平台。详情页可编辑状态、平台及评分，刷新页面后可查看已保存的记录。筛选仅用于当前页面，刷新会恢复为全部记录。
+
+### 无账号试用
+
+以下命令从项目根目录执行。先在隔离环境中安装上面的依赖，再安装浏览器测试工具。测试使用临时 SQLite 和模拟身份，结束后会清理临时数据库及 Chrome 配置。
+
+```sh
+test_dir=$(mktemp -d)
+mkdir "$test_dir/home"
+export HOME="$test_dir/home" TMPDIR="$test_dir"
+PYTHON="$(pwd)/backend/.venv/bin/python"
+CHROME_HEADLESS="/absolute/path/to/chrome-headless-or-chrome"
+
+npm install --prefix "$test_dir/browser" --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
+PYTHONDONTWRITEBYTECODE=1 "$PYTHON" backend/tests/library_flow.py
+npm --prefix frontend run build
+node frontend/tests/library-flow.mjs "$PYTHON" "$CHROME_HEADLESS" "$test_dir/browser/node_modules/playwright-core"
+```
+
+浏览器测试从空游戏库开始，涵盖手动添加、重复名称、筛选、模拟保存失败、重试和刷新。需要截图时，可在最后一条命令末尾加上截图目录。Chrome 路径可使用本机的无钥匙串包装脚本或可执行文件，测试会传入无头模式、隔离配置和无钥匙串参数。
 
 ### Docker部署
 
@@ -189,7 +181,8 @@ game-tracker/
 | `/auth/login` | POST | 用户登录 |
 | `/auth/me` | GET | 获取当前用户 |
 | `/games/library` | GET | 获取游戏库列表 |
-| `/games/library` | POST | 添加游戏到库 |
+| `/games/library` | POST | 从目录添加游戏 |
+| `/games/library/manual` | POST | 按名称创建个人游戏记录 |
 | `/games/library/{id}` | PUT | 更新游戏记录 |
 | `/games/library/{id}` | DELETE | 从库中移除游戏 |
 | `/games/sync/steam` | POST | 同步Steam游戏库 |
@@ -219,7 +212,7 @@ game-tracker/
 - [x] 游戏库管理
 - [x] 多状态标记
 - [x] 统计面板
-- [x] Demo数据
+- [x] 手动记录和目录添加
 - [x] Docker部署
 
 ### 未来功能

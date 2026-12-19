@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Float, Boolean, Enum
+from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Boolean, Enum, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 import enum
@@ -64,3 +64,14 @@ class UserGame(Base):
     # 关系
     user = relationship("User", back_populates="games")
     game = relationship("Game", back_populates="user_games")
+
+
+class ManualGame(Base):
+    __tablename__ = "manual_games"
+    __table_args__ = (UniqueConstraint("user_id", "normalized_name"),)
+
+    game_id = Column(Integer, ForeignKey("games.id"), primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    normalized_name = Column(Text, nullable=False)
+
+    game = relationship("Game")
