@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Gamepad2, Library, User as UserIcon, LogOut } from 'lucide-react';
+import { Gamepad2, Library, LogOut } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { getInitials } from '@/utils/format';
 

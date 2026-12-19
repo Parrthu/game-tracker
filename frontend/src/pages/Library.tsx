@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { 
   Library as LibraryIcon, 
   Clock, 
-  Trophy, 
   Gamepad2, 
   CheckCircle, 
   AlertCircle,
@@ -20,6 +19,7 @@ import { useGameStore } from '@/stores/gameStore';
 import { useAuthStore } from '@/stores/authStore';
 import { UserGame, UserGameStats } from '@/types';
 import toast from 'react-hot-toast';
+import { apiErrorMessage } from '@/services/api';
 
 function getStatusColor(status: keyof UserGameStats): string {
   const colorMap: Record<string, string> = {
@@ -37,7 +37,7 @@ function getStatusColor(status: keyof UserGameStats): string {
 
 export function Library() {
   const { user } = useAuthStore();
-  const { games, stats, isLoading, fetchGames, fetchStats, syncSteam } = useGameStore();
+  const { games, stats, isLoading, listError, filter, fetchGames, fetchStats, syncSteam } = useGameStore();
   const [selectedGame, setSelectedGame] = useState<UserGame | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -57,12 +57,14 @@ export function Library() {
     try {
       await syncSteam();
       toast.success('Steam游戏库同步成功');
-    } catch (error: any) {
-      toast.error(error.message);
+    } catch (error) {
+      toast.error(apiErrorMessage(error, '暂时无法同步 Steam 游戏库'));
     } finally {
       setIsSyncing(false);
     }
   };
+
+  const hasFilters = Boolean(filter.status || filter.platform || filter.search?.trim());
   
   return (
     <div className="min-h-screen bg-background">
@@ -75,9 +77,7 @@ export function Library() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
             <div>
               <h1 className="text-3xl font-bold text-text-primary">我的游戏库</h1>
-              <p className="text-text-secondary mt-1">
-                共 {stats?.total_games || 0} 款游戏
-              </p>
+              {stats && <p className="text-text-secondary mt-1">共 {stats.total_games} 款游戏</p>}
             </div>
             <div className="flex gap-3">
               <button
@@ -89,6 +89,7 @@ export function Library() {
                 {isSyncing ? '同步中...' : '同步Steam'}
               </button>
               <button
+                id="add-game"
                 onClick={() => setIsAddModalOpen(true)}
                 className="btn-primary flex items-center gap-2"
               >
@@ -140,8 +141,13 @@ export function Library() {
           
           {/* Game Grid */}
           {isLoading ? (
-            <div className="flex items-center justify-center h-64">
+            <div role="status" aria-label="正在加载游戏库" className="flex items-center justify-center h-64">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+            </div>
+          ) : listError ? (
+            <div className="text-center py-16">
+              <p role="alert" className="mb-4">{listError}</p>
+              <button onClick={fetchGames} className="btn-secondary">重试</button>
             </div>
           ) : games.length > 0 ? (
             <motion.div
@@ -163,27 +169,19 @@ export function Library() {
                 <AlertCircle className="w-10 h-10 text-text-muted" />
               </div>
               <h3 className="text-lg font-semibold text-text-primary mb-2">
-                没有找到游戏
+                {hasFilters ? '没有符合筛选条件的游戏' : '游戏库还没有记录'}
               </h3>
-              <p className="text-text-secondary mb-6">
-                你的游戏库是空的，开始添加一些游戏吧！
-              </p>
-              <div className="flex justify-center gap-3">
-                {user?.steam_id && (
-                  <button
-                    onClick={handleSyncSteam}
-                    className="btn-secondary"
-                  >
-                    从Steam同步
-                  </button>
-                )}
-                <button
-                  onClick={() => setIsAddModalOpen(true)}
-                  className="btn-primary"
-                >
-                  手动添加
-                </button>
-              </div>
+              {!hasFilters && (
+                <>
+                  <p className="text-text-secondary mb-6">填写游戏名称，即可添加第一条记录。</p>
+                  <div className="flex justify-center gap-3">
+                    {user?.steam_id && (
+                      <button onClick={handleSyncSteam} className="btn-secondary">从 Steam 同步</button>
+                    )}
+                    <button onClick={() => setIsAddModalOpen(true)} className="btn-primary">手动添加</button>
+                  </div>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -191,9 +189,11 @@ export function Library() {
       
       {/* Modals */}
       <GameModal
+        key={selectedGame?.id}
         userGame={selectedGame}
         isOpen={!!selectedGame}
         onClose={() => setSelectedGame(null)}
+        onUpdated={setSelectedGame}
       />
       
       <AddGameModal

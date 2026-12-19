@@ -1,15 +1,42 @@
 from typing import Optional, List
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, and_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
-from app.models.user_game import UserGame, GameStatus, Platform
+from app.models.user_game import UserGame, GameStatus, Platform, ManualGame
 from app.models.game import Game
-from app.schemas.user_game import UserGameCreate, UserGameUpdate, UserGameStats, UserGameFilter
+from app.schemas.user_game import ManualGameCreate, UserGameCreate, UserGameUpdate, UserGameStats, UserGameFilter
 from app.services.game_service import GameService
 from app.services.steam_service import get_steam_service, SteamService
 
 
 class UserGameService:
+    @staticmethod
+    async def create_manual(db: AsyncSession, user_id: int, data: ManualGameCreate) -> Optional[UserGame]:
+        normalized_name = data.name.casefold()
+        game = Game(name=data.name)
+        record = UserGame(user_id=user_id, game=game, status=data.status, platform=data.platform)
+        if data.status == GameStatus.PLAYING:
+            record.started_at = func.now()
+        elif data.status == GameStatus.COMPLETED:
+            record.completed_at = func.now()
+        db.add_all([
+            record,
+            ManualGame(game=game, user_id=user_id, normalized_name=normalized_name),
+        ])
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+            duplicate = await db.scalar(select(ManualGame.game_id).where(
+                ManualGame.user_id == user_id,
+                ManualGame.normalized_name == normalized_name,
+            ))
+            if duplicate is not None:
+                return None
+            raise
+        return record
+
     @staticmethod
     async def get_by_id(db: AsyncSession, user_game_id: int, user_id: int) -> Optional[UserGame]:
         """通过ID获取用户游戏记录"""
@@ -38,8 +65,9 @@ class UserGameService:
             **user_game_create.model_dump()
         )
         db.add(db_user_game)
+        await db.flush()
+        await db.refresh(db_user_game, ["game"])
         await db.commit()
-        await db.refresh(db_user_game)
         return db_user_game
     
     @staticmethod
@@ -65,7 +93,14 @@ class UserGameService:
     @staticmethod
     async def delete(db: AsyncSession, user_game: UserGame) -> None:
         """删除用户游戏记录"""
+        manual = await db.get(ManualGame, user_game.game_id)
+        game = user_game.game
         await db.delete(user_game)
+        if manual is not None:
+            await db.flush()
+            await db.delete(manual)
+            await db.flush()
+            await db.delete(game)
         await db.commit()
     
     @staticmethod
@@ -85,7 +120,7 @@ class UserGameService:
             if filters.platform:
                 query = query.where(UserGame.platform == filters.platform)
             if filters.search:
-                query = query.join(Game).where(Game.name.ilike(f"%{filters.search}%"))
+                query = query.join(Game).where(Game.name.icontains(filters.search.strip(), autoescape=True))
         
         query = query.offset(skip).limit(limit).order_by(UserGame.last_played_at.desc().nullslast())
         

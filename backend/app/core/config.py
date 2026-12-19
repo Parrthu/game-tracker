@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "Game Tracker"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = False
+    SEED_DEMO_DATA: bool = False
     
     # 数据库配置
     DATABASE_URL: str = "sqlite+aiosqlite:///./gametracker.db"

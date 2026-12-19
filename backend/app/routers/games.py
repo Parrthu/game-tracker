@@ -4,9 +4,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.routers.auth import get_current_active_user
 from app.models.user import User
-from app.schemas.game import GameResponse, GameCreate, GameSearchResult
+from app.schemas.game import GameResponse, GameSearchResult
 from app.schemas.user_game import (
-    UserGameCreate, UserGameResponse, UserGameUpdate, 
+    ManualGameCreate, UserGameCreate, UserGameResponse, UserGameUpdate,
     UserGameStats, UserGameFilter, GameStatus, Platform
 )
 from app.services.game_service import GameService
@@ -68,6 +68,18 @@ async def add_to_library(
     
     user_game = await UserGameService.create(db, current_user.id, user_game_create)
     return user_game
+
+
+@router.post("/library/manual", response_model=UserGameResponse, status_code=status.HTTP_201_CREATED)
+async def add_manual_game(
+    data: ManualGameCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    record = await UserGameService.create_manual(db, current_user.id, data)
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="游戏已在库中")
+    return record
 
 
 @router.get("/library/stats", response_model=UserGameStats)

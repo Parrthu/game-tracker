@@ -1,5 +1,5 @@
-from pydantic import BaseModel, Field
-from typing import Optional
+from pydantic import BaseModel, Field, StringConstraints
+from typing import Annotated, Optional
 from datetime import datetime
 from app.models.user_game import GameStatus, Platform
 from app.schemas.game import GameResponse
@@ -15,6 +15,12 @@ class UserGameBase(BaseModel):
 class UserGameCreate(UserGameBase):
     game_id: int
     playtime_minutes: int = 0
+
+
+class ManualGameCreate(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+    status: GameStatus = GameStatus.NOT_STARTED
+    platform: Platform = Platform.OTHER
 
 
 class UserGameUpdate(BaseModel):
